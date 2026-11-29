@@ -152,6 +152,15 @@ describe("helper scripts", () => {
     expect(windowsPointerScript(50)).toContain("SetProcessDPIAware");
   });
 
+  it("reads the Windows mouse buttons through the swapped-buttons setting", () => {
+    const script = windowsPointerScript(50);
+    // GetAsyncKeyState reports the physical buttons. With the buttons swapped in
+    // Settings, the primary (left) button is the physical right one, so the
+    // helper asks Windows (SM_SWAPBUTTON, 23) before it picks the keys to read.
+    expect(script).toMatch(/GetSystemMetrics\(23\)/);
+    expect(script).not.toMatch(/GetAsyncKeyState\(\s*[12]\s*\)/);
+  });
+
   it("prints the shared line protocol on every OS", () => {
     for (const script of [LINUX_POINTER_SCRIPT, MAC_POINTER_SCRIPT, windowsPointerScript(50)]) {
       expect(script).toMatch(/["']P /);

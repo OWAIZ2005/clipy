@@ -73,6 +73,7 @@ Add-Type -Namespace ClipyCapture -Name User32 -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
 [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
+[DllImport("user32.dll")] public static extern int GetSystemMetrics(int nIndex);
 public struct POINT { public int X; public int Y; }
 '@
 [void][ClipyCapture.User32]::SetProcessDPIAware()
@@ -95,9 +96,14 @@ export function windowsPointerScript(intervalMs: number): string {
 $p = New-Object ClipyCapture.User32+POINT
 while ($true) {
   [void][ClipyCapture.User32]::GetCursorPos([ref]$p)
+  # GetAsyncKeyState reads the physical buttons. With the buttons swapped in
+  # Settings (SM_SWAPBUTTON), the primary button is the physical right one.
+  $swapped = [ClipyCapture.User32]::GetSystemMetrics(23) -ne 0
+  $primary = if ($swapped) { 2 } else { 1 }
+  $secondary = if ($swapped) { 1 } else { 2 }
   $b = 0
-  if ([ClipyCapture.User32]::GetAsyncKeyState(1) -band 0x8000) { $b += 1 }
-  if ([ClipyCapture.User32]::GetAsyncKeyState(2) -band 0x8000) { $b += 2 }
+  if ([ClipyCapture.User32]::GetAsyncKeyState($primary) -band 0x8000) { $b += 1 }
+  if ([ClipyCapture.User32]::GetAsyncKeyState($secondary) -band 0x8000) { $b += 2 }
   if ([ClipyCapture.User32]::GetAsyncKeyState(4) -band 0x8000) { $b += 4 }
   [Console]::Out.WriteLine("P $([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) $($p.X) $($p.Y) $b")
   [Console]::Out.Flush()
